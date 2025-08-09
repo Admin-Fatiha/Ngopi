@@ -1,0 +1,1728 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sampit - Ngopi Itu Sepi yang Ramai</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Feather Icons for modern icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+    <!-- Custom Styles -->
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #111010; color: #f4f4f5; }
+        .font-brand { font-family: 'Playfair Display', serif; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #18181b; }
+        ::-webkit-scrollbar-thumb { background: #57534e; border-radius: 10px; }
+        html { scrollbar-width: thin; scrollbar-color: #57534e #18181b; }
+        
+        /* Page transition animations */
+        .page { display: none; animation: fadeIn 0.5s ease-in-out; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Navigation and button styles */
+        .nav-item { transition: transform 0.2s ease, color 0.2s ease; }
+        .nav-item:hover { transform: translateY(-2px); }
+        .nav-item.active i, .nav-item.active span { color: #fcd34d; }
+        .nav-item i, .nav-item span { transition: color 0.2s ease-in-out; }
+        .btn-primary { background-color: #f59e0b; color: #ffffff; }
+        .btn-primary:hover { background-color: #d97706; }
+        .btn-primary:disabled { background-color: #b45309; cursor: not-allowed; }
+
+        /* Modal styles */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; z-index: 50; opacity: 0; visibility: hidden; transition: all 0.3s ease-in-out; }
+        .modal-overlay.visible { opacity: 1; visibility: visible; }
+        .modal-content { background-color: #27272a; padding: 1.5rem; border-radius: 1rem; width: 90%; max-width: 400px; transform: scale(0.95); transition: all 0.3s ease-in-out; }
+        .modal-overlay.visible .modal-content { transform: scale(1); }
+        
+        /* Toast notification styles */
+        .toast-notification { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background-color: #18181b; color: #f4f4f5; padding: 10px 20px; border-radius: 9999px; z-index: 100; border: 1px solid #3f3f46; font-size: 14px; display: flex; align-items: center; gap: 8px; opacity: 0; transition: all 0.5s ease; pointer-events: none; }
+        .toast-notification.show { opacity: 1; bottom: 90px; }
+        
+        /* Form and interaction styles */
+        .comment-thread { border-left: 2px solid #3f3f46; }
+        .reply-form { animation: slideDown 0.3s ease-out; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); max-height: 0; } to { opacity: 1; transform: translateY(0); max-height: 200px; } }
+        .post-type-btn { background-color: #3f3f46; color: #a1a1aa; }
+        .post-type-btn.active { background-color: #f59e0b; color: #ffffff; }
+        .tip-amount-btn { background-color: #3f3f46; color: #a1a1aa; border: 1px solid #52525b; }
+        .tip-amount-btn.selected { background-color: #f59e0b; color: #ffffff; border-color: #f59e0b; }
+        .mention-tag { color: #60a5fa; font-weight: 500; }
+        .kedai-tag { color: #fcd34d; font-weight: 500; }
+        .admin-tab-btn { background-color: #3f3f46; color: #a1a1aa; }
+        .admin-tab-btn.active { background-color: #f59e0b; color: #ffffff; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="login-screen" class="max-w-md mx-auto min-h-screen flex flex-col justify-center items-center p-8 bg-zinc-900">
+        <i data-feather="coffee" class="w-16 h-16 text-amber-400 mb-4"></i>
+        <h1 class="text-3xl font-brand text-amber-300">Sampit Ngopi</h1>
+        <p class="text-zinc-400 mb-8">Sepi yang paling ramai.</p>
+        
+        <div class="w-full bg-zinc-800 p-6 rounded-lg">
+            <label for="login-input" class="block text-sm font-medium text-zinc-300 mb-2">Nama Panggilan / Kode Unik</label>
+            <input type="text" id="login-input" class="w-full bg-zinc-700 p-3 rounded-md placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500" placeholder="Yang penting ada kata 'ngopi'">
+            <p id="login-error" class="text-red-400 text-sm mt-2 hidden">Harus ada kata "ngopi" ya, bro.</p>
+            <button id="login-btn" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 mt-4 rounded-md transition-colors">Gabung Sekarang</button>
+        </div>
+        <p class="text-xs text-zinc-500 mt-4">Admin? Masukin kode rahasiamu.</p>
+    </div>
+
+    <div id="app-container" class="max-w-md mx-auto bg-zinc-900 min-h-screen flex flex-col shadow-2xl shadow-black hidden">
+        
+        <header id="main-header" class="sticky top-0 bg-zinc-900/80 backdrop-blur-sm z-20 p-4 border-b border-zinc-800 flex justify-between items-center"></header>
+
+        <main class="flex-grow p-4 overflow-y-auto" id="main-content">
+            <div id="page-timeline" class="page active"></div>
+            <div id="page-coffee-shop" class="page"></div>
+            <div id="page-hangout" class="page"></div>
+            <div id="page-sekitar" class="page"></div>
+            <div id="page-profile" class="page"></div>
+            <div id="page-post-detail" class="page"></div>
+            <div id="page-rak-kopi" class="page"></div>
+            <div id="page-surat-uap" class="page"></div>
+            <div id="page-racikan-rasa" class="page"></div>
+            <div id="page-check-in" class="page"></div>
+            <div id="page-admin-panel" class="page"></div>
+            <div id="page-admin-chat" class="page"></div>
+            <div id="page-admin-user-detail" class="page"></div>
+        </main>
+
+        <nav id="bottom-nav" class="sticky bottom-0 bg-zinc-800 border-t border-zinc-700/50 grid grid-cols-5 gap-2 p-2">
+            <button data-page="timeline" class="nav-item active flex flex-col items-center text-zinc-400 hover:text-amber-300"><i data-feather="coffee"></i><span class="text-xs mt-1">Ngopi</span></button>
+            <button data-page="coffee-shop" class="nav-item flex flex-col items-center text-zinc-400 hover:text-amber-300"><i data-feather="map-pin"></i><span class="text-xs mt-1">Kedai</span></button>
+            <button data-page="hangout" class="nav-item flex flex-col items-center text-zinc-400 hover:text-amber-300"><i data-feather="calendar"></i><span class="text-xs mt-1">Hangout</span></button>
+            <button data-page="sekitar" class="nav-item flex flex-col items-center text-zinc-400 hover:text-amber-300"><i data-feather="users"></i><span class="text-xs mt-1">Sekitar</span></button>
+            <button data-page="profile" class="nav-item flex flex-col items-center text-zinc-400 hover:text-amber-300"><i data-feather="user"></i><span class="text-xs mt-1">Profil</span></button>
+        </nav>
+    </div>
+
+    <div id="modal" class="modal-overlay"><div id="modal-content" class="modal-content"></div></div>
+    <div id="toast" class="toast-notification"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, arrayUnion, arrayRemove, serverTimestamp, query, where, getDoc, setDoc, getDocs, writeBatch, GeoPoint, orderBy, runTransaction, deleteDoc, Timestamp, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sampit-kopi-dev';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "YOUR_API_KEY", authDomain: "YOUR_AUTH_DOMAIN", projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_STORAGE_BUCKET", messagingSenderId: "YOUR_MESSAGING_SENDER_ID", appId: "YOUR_APP_ID"
+        };
+        const ADMIN_UID = "z5Fv6x3eY2ZAbCdEfgHijKlMnOpQrStU";
+        const ADMIN_CODE = "ADMINSAMPIT";
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+        let pageUnsubscribe = null; 
+        let userUnsubscribe = null;
+        let currentPageId = 'timeline';
+        let currentPageParams = {};
+
+        window.onload = () => {
+            feather.replace(); // Render icons on login screen
+            document.getElementById('login-btn').addEventListener('click', handleLogin);
+            
+            if (sessionStorage.getItem('userRole')) {
+                initializeAppLogic();
+            }
+        };
+
+        function handleLogin() {
+            const inputEl = document.getElementById('login-input');
+            const errorEl = document.getElementById('login-error');
+            const input = inputEl.value.trim().toLowerCase();
+
+            if (input === ADMIN_CODE.toLowerCase()) {
+                sessionStorage.setItem('userRole', 'admin');
+                initializeAppLogic();
+            } else if (input.includes('ngopi')) {
+                sessionStorage.setItem('userRole', 'guest');
+                sessionStorage.setItem('guestName', inputEl.value.trim()); // Save the name
+                initializeAppLogic();
+            } else {
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem('userRole');
+            sessionStorage.removeItem('guestName');
+            location.reload();
+        }
+
+        function initializeAppLogic() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-container').classList.remove('hidden');
+
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    await setupUser(user);
+                } else {
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (error) {
+                        console.error("Authentication failed:", error);
+                        document.body.innerHTML = `<div class="text-center p-8 text-red-400">Gagal autentikasi.</div>`;
+                    }
+                }
+            });
+        }
+
+        async function setupUser(user) {
+            if (userUnsubscribe) userUnsubscribe();
+            
+            const userRole = sessionStorage.getItem('userRole');
+            const targetUid = user.uid; 
+            const isAdminByRole = userRole === 'admin';
+
+            const userRef = doc(db, "artifacts", appId, "users", targetUid);
+            userUnsubscribe = onSnapshot(userRef, async (docSnap) => {
+                const isFirstLoad = !currentUser;
+                if (!docSnap.exists()) {
+                    const guestName = sessionStorage.getItem('guestName');
+                    const randomAvatars = ['cloud', 'wind', 'droplet', 'feather'];
+                    const randomIndex = Math.floor(Math.random() * randomAvatars.length);
+                    const newUserProfile = {
+                        uid: targetUid,
+                        name: isAdminByRole ? 'Admin Kopi' : (guestName || 'Tukang Ngopi'),
+                        avatar: isAdminByRole ? 'award' : randomAvatars[randomIndex],
+                        rank: isAdminByRole ? 'Kopi Legendaris' : 'Pengguna',
+                        points: isAdminByRole ? 99999 : 100,
+                        mood: 'Americano',
+                        savedPosts: [],
+                        isAdmin: isAdminByRole,
+                        balance: 10000,
+                        createdAt: serverTimestamp(),
+                    };
+                    await setDoc(userRef, newUserProfile);
+                    currentUser = newUserProfile;
+                } else {
+                    const existingData = docSnap.data();
+                    currentUser = { uid: targetUid, ...existingData, isAdmin: isAdminByRole };
+                }
+                
+                if (!document.body.dataset.listenersAttached) {
+                    setupGlobalEventListeners();
+                    document.body.dataset.listenersAttached = 'true';
+                }
+
+                if (isFirstLoad) {
+                    showPage(currentPageId, currentPageParams, true); 
+                } else {
+                    showPage(currentPageId, currentPageParams, true);
+                }
+                renderHeader();
+            }, error => {
+                console.error("Error fetching user profile:", error);
+                showToast("Gagal memuat profil pengguna.", "alert-triangle");
+            });
+        }
+
+        function setupGlobalEventListeners() {
+            document.getElementById('bottom-nav').addEventListener('click', (e) => {
+                const navButton = e.target.closest('.nav-item');
+                if (navButton) showPage(navButton.dataset.page);
+            });
+            document.getElementById('main-content').addEventListener('click', handleMainContentClick);
+            document.getElementById('modal').addEventListener('click', (e) => {
+                if (e.target.id === 'modal' || e.target.closest('.close-modal-btn')) closeModal();
+            });
+        }
+        
+        function showPage(pageId, params = {}, forceRender = false) {
+            if (!currentUser && pageId !== 'timeline') {
+                showToast("Memuat data pengguna...", "loader");
+                return;
+            }
+            if (currentPageId === pageId && JSON.stringify(currentPageParams) === JSON.stringify(params) && !forceRender) {
+                return;
+            }
+            
+            if (pageUnsubscribe) {
+                pageUnsubscribe();
+                pageUnsubscribe = null;
+            }
+
+            currentPageId = pageId;
+            currentPageParams = params;
+
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            const pageElement = document.getElementById(`page-${pageId}`);
+            if(pageElement) pageElement.classList.add('active');
+            
+            renderPageContent(pageId, params);
+            
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            const mainPageId = ['admin-panel', 'admin-chat', 'admin-user-detail'].includes(pageId) ? 'profile' : pageId.split('-')[0];
+            const navButton = document.querySelector(`.nav-item[data-page="${mainPageId}"]`);
+            if(navButton) navButton.classList.add('active');
+        }
+
+        function renderPageContent(pageId, params) {
+            const container = document.getElementById(`page-${pageId}`);
+            if (!container) return;
+            container.innerHTML = loadingComponent();
+            
+            const renderFunctions = {
+                'timeline': renderTimeline, 'coffee-shop': renderCoffeeShop, 'hangout': renderHangout,
+                'sekitar': renderSekitar, 'profile': renderProfile, 'post-detail': () => renderPostDetail(container, params.postId),
+                'rak-kopi': renderRakKopi, 'racikan-rasa': renderRacikanRasa, 'surat-uap': renderSuratUap,
+                'check-in': renderCheckIn, 'admin-panel': renderAdminPanel, 
+                'admin-chat': () => renderAdminChat(container, params.userId, params.userName),
+                'admin-user-detail': () => renderAdminUserDetail(container, params.userId)
+            };
+            
+            if (renderFunctions[pageId]) {
+                renderFunctions[pageId](container);
+            } else {
+                container.innerHTML = emptyStateComponent('alert-circle', 'Halaman Tidak Ditemukan', 'Halaman yang Anda cari tidak ada.');
+            }
+            
+            renderHeader();
+            feather.replace();
+        }
+
+        function renderHeader() {
+            const header = document.getElementById('main-header');
+            if (!header) return;
+            const pageTitles = {
+                'timeline': { title: 'Sampit', subtitle: 'Ngopi itu sepi yang ramai.' },
+                'coffee-shop': { title: 'Kedai Kopi', subtitle: 'Temukan kedai kopi terbaik di Sampit.' },
+                'hangout': { title: 'Hangout Bareng', subtitle: 'Rencanakan pertemuan kopi.' },
+                'sekitar': { title: 'Siapa di Sekitar', subtitle: 'Temukan teman ngopi terdekat.' },
+                'profile': { title: 'Profil Saya', subtitle: 'Jejak digital kopimu.' },
+                'post-detail': { title: 'Utas Cerita', subtitle: 'Sebuah kisah yang dirangkai bersama.' },
+                'rak-kopi': { title: 'Rak Kopi', subtitle: 'Kumpulan cerita favoritmu.' },
+                'racikan-rasa': { title: 'Racikan Rasa', subtitle: 'Berbagi resep kopi andalan.' },
+                'surat-uap': { title: 'Surat dari Uap', subtitle: 'Ruang obrolan publik.' },
+                'check-in': { title: 'Check-in Kedai', subtitle: 'Kasih tau kamu lagi ngopi di mana.'},
+                'admin-panel': { title: 'Panel Admin', subtitle: 'Kelola komunitas Sampit.' },
+                'admin-chat': { title: 'Chat Admin', subtitle: `Percakapan dengan ${currentPageParams.userName || 'pengguna'}`},
+                 'admin-user-detail': { title: 'Detail Pengguna', subtitle: 'Kelola data pengguna.' },
+            };
+            
+            const { title, subtitle } = pageTitles[currentPageId] || { title: 'Sampit', subtitle: 'Ngopi itu sepi yang ramai.'};
+            const mainPages = ['timeline', 'coffee-shop', 'hangout', 'sekitar', 'profile'];
+            let backButton = '';
+
+            if (!mainPages.includes(currentPageId)) {
+                let previousPage = 'timeline';
+                if (currentPageId === 'admin-chat' || currentPageId === 'admin-user-detail') previousPage = 'admin-panel';
+                else if (['racikan-rasa', 'rak-kopi', 'surat-uap', 'check-in', 'admin-panel'].includes(currentPageId)) previousPage = 'profile';
+                
+                backButton = `<button data-action="go-to-page" data-page="${previousPage}" class="text-zinc-400 hover:text-white mr-3"><i data-feather="arrow-left"></i></button>`;
+            }
+
+            header.innerHTML = `
+                <div class="flex items-center">
+                    ${backButton}
+                    <div>
+                        <h1 class="text-2xl font-brand text-amber-300">${title}</h1>
+                        <p class="text-xs text-zinc-400">${subtitle}</p>
+                    </div>
+                </div>
+                <div id="user-profile-icon" class="relative text-amber-400">
+                    ${currentUser ? `<i data-feather="${currentUser.avatar || 'user'}"></i>` : ''}
+                </div>`;
+            feather.replace();
+        }
+
+        async function handleMainContentClick(e) {
+            const target = e.target.closest('[data-action]');
+            if (!target || !currentUser) return;
+            const { action, id, page, value, param, type, authorId, authorName, parentId, requesterId, status, signalTo, amount } = target.dataset;
+            const isAsyncAction = ['send-post', 'toggle-like', 'toggle-save', 'add-comment', 'join-hangout', 'check-in', 'send-tip', 'delete-post', 'submit-recipe', 'send-message', 'add-coffee-shop', 'create-hangout', 'share-location', 'update-name', 'send-admin-message', 'request-to-join-hangout', 'update-hangout-request', 'send-signal', 'top-up-balance', 'admin-update-user'].includes(action);
+            if (isAsyncAction) target.disabled = true;
+
+            const actions = {
+                'send-post': () => createNewPost(target),
+                'toggle-like': () => toggleLike(id, target),
+                'toggle-save': () => toggleSave(id, target),
+                'add-comment': () => addComment(id, parentId, target),
+                'request-to-join-hangout': () => requestToJoinHangout(id, target),
+                'manage-hangout-requests': () => openHangoutRequestModal(id),
+                'update-hangout-request': () => updateHangoutRequest(id, requesterId, status, target),
+                'check-in': () => checkIn(target),
+                'go-to-post': () => showPage('post-detail', { postId: id }),
+                'show-reply-form': () => showReplyForm(id),
+                'go-to-page': () => showPage(page || id, param ? JSON.parse(param) : {}),
+                'set-mood': () => setMood(value),
+                'delete-post': () => confirmDeletePost(id),
+                'submit-recipe': () => submitRecipe(target),
+                'send-message': () => sendMessage(target),
+                'add-coffee-shop': () => addCoffeeShop(target),
+                'create-hangout': () => createHangout(target),
+                'share-location': () => shareLocation(target),
+                'update-name': () => updateName(target),
+                'request-avatar-change': () => openAdminChat('Request Perubahan Avatar'),
+                'chat-admin': () => openAdminChat(),
+                'send-admin-message': () => sendAdminMessage(id),
+                'select-post-type': () => selectPostType(type),
+                'open-donation-modal': () => openDonationModal(authorId, authorName),
+                'send-signal': () => sendSignal(signalTo, authorName, target),
+                'open-top-up-modal': openTopUpModal,
+                'top-up-balance': () => topUpBalance(parseInt(amount), target),
+                'admin-switch-tab': () => adminSwitchTab(value),
+                'admin-update-user': () => adminUpdateUser(id, target),
+                'logout': handleLogout
+            };
+
+            try {
+                if (actions[action]) await actions[action]();
+            } catch (error) {
+                console.error(`Action "${action}" failed:`, error);
+                showToast("Terjadi kesalahan.", "alert-triangle");
+            } finally {
+                if (isAsyncAction && target) target.disabled = false;
+            }
+        }
+
+        // --- PAGE RENDER FUNCTIONS ---
+        function renderTimeline(container) {
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div id="post-creator" class="bg-zinc-800 p-3 rounded-lg shadow-md" data-post-type="cerita">
+                        <div class="flex items-center space-x-2 mb-3">
+                            <button data-action="select-post-type" data-type="cerita" class="post-type-btn active flex-1 text-sm font-semibold py-1.5 rounded-md transition-colors">Nge-Cerita</button>
+                            <button data-action="select-post-type" data-type="status" class="post-type-btn flex-1 text-sm font-semibold py-1.5 rounded-md transition-colors">Bikin Status</button>
+                        </div>
+                        <textarea id="post-input" class="w-full bg-transparent text-zinc-200 placeholder-zinc-500 focus:outline-none" rows="3" placeholder="Aib apa yang mau kamu spill hari ini."></textarea>
+                        <div class="flex justify-between items-center mt-2">
+                            <div id="char-counter" class="text-xs text-zinc-500">0 / 700+ karakter</div>
+                            <button data-action="send-post" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-1.5 px-5 rounded-full text-sm transition-colors disabled:bg-amber-800 disabled:cursor-not-allowed">Kirim</button>
+                        </div>
+                    </div>
+                    <div id="timeline-feed" class="space-y-4">${loadingComponent()}</div>
+                </div>`;
+            
+            document.getElementById('post-input').addEventListener('input', updateCharCounter);
+            updateCharCounter();
+
+            const q = query(collection(db, "artifacts", appId, "public", "data", "posts"), orderBy("createdAt", "desc"));
+            pageUnsubscribe = onSnapshot(q, (querySnapshot) => {
+                const posts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                const postsHTML = posts.map(post => postComponent(post)).join('');
+                const feed = document.getElementById('timeline-feed');
+                if (feed) {
+                    feed.innerHTML = postsHTML || emptyStateComponent('coffee', 'Sepi Sekali...', 'Jadilah yang pertama memulai cerita hari ini.');
+                    feather.replace();
+                }
+            }, (error) => {
+                console.error("Error fetching timeline:", error);
+                container.innerHTML = emptyStateComponent('alert-triangle', 'Gagal Memuat', 'Periksa koneksi atau izin database Anda.');
+            });
+        }
+        
+        function renderProfile(container) {
+            if (!currentUser) { container.innerHTML = loadingComponent(); return; }
+            const moods = ['Americano', 'Latte', 'Espresso', 'Cappuccino', 'Manual Brew'];
+            const moodButtons = moods.map(mood => `<button data-action="set-mood" data-value="${mood}" class="px-3 py-1 text-sm rounded-full transition-colors ${currentUser.mood === mood ? 'bg-amber-500 text-white' : 'bg-zinc-700 hover:bg-zinc-600 text-zinc-300'}">${mood}</button>`).join('');
+            
+            const isVerified = currentUser.rank !== 'Pengguna';
+            const specialRequestButton = isVerified ? `
+                <button data-action="request-avatar-change" class="w-full mt-4 bg-teal-600 hover:bg-teal-500 p-3 rounded-lg flex items-center justify-center transition-colors">
+                    <i data-feather="shield" class="mr-2"></i><span>Ajukan Perubahan Avatar</span>
+                </button>
+            ` : '';
+
+            container.innerHTML = `
+                <div class="text-center space-y-6">
+                    <div class="relative inline-block"><div class="w-24 h-24 bg-zinc-800 rounded-full flex items-center justify-center"><i data-feather="${currentUser.avatar}" class="w-12 h-12 text-amber-300"></i></div></div>
+                    <h2 class="text-2xl font-bold">${currentUser.name}</h2>
+                    <p class="text-amber-400">${currentUser.rank}</p>
+                    
+                    <div class="bg-zinc-800 p-4 rounded-lg">
+                        <h3 class="font-semibold mb-3">Ganti Nama</h3>
+                        <div class="flex space-x-2">
+                            <input id="update-name-input" class="w-full bg-zinc-700 p-2 rounded placeholder-zinc-400" value="${currentUser.name}">
+                            <button id="update-name-btn" data-action="update-name" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 px-4 rounded transition-colors disabled:bg-amber-800">Simpan</button>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-around text-center">
+                        <div><p class="text-2xl font-bold">${currentUser.points}</p><p class="text-xs text-zinc-400">Poin</p></div>
+                        <div><p class="text-2xl font-bold">${formatCurrency(currentUser.balance || 0)}</p><p class="text-xs text-zinc-400">Saldo</p></div>
+                        <div><p class="text-2xl font-bold">${currentUser.savedPosts?.length || 0}</p><p class="text-xs text-zinc-400">Rak Kopi</p></div>
+                    </div>
+                    <div class="bg-zinc-800 p-4 rounded-lg"><h3 class="font-semibold mb-3">Mood Kopi Hari Ini:</h3><div class="flex flex-wrap gap-2 justify-center">${moodButtons}</div></div>
+                    <div class="grid grid-cols-2 gap-4">
+                       <button data-action="go-to-page" data-page="rak-kopi" class="bg-zinc-700 hover:bg-zinc-600 p-4 rounded-lg flex flex-col items-center justify-center transition-colors"><i data-feather="bookmark" class="mb-2"></i><span>Rak Kopi</span></button>
+                       <button data-action="go-to-page" data-page="racikan-rasa" class="bg-zinc-700 hover:bg-zinc-600 p-4 rounded-lg flex flex-col items-center justify-center transition-colors"><i data-feather="file-text" class="mb-2"></i><span>Racikan Rasa</span></button>
+                       <button data-action="go-to-page" data-page="surat-uap" class="bg-zinc-700 hover:bg-zinc-600 p-4 rounded-lg flex flex-col items-center justify-center transition-colors"><i data-feather="mail" class="mb-2"></i><span>Surat dari Uap</span></button>
+                       <button data-action="go-to-page" data-page="check-in" class="bg-zinc-700 hover:bg-zinc-600 p-4 rounded-lg flex flex-col items-center justify-center transition-colors"><i data-feather="log-in" class="mb-2"></i><span>Check-in Kedai</span></button>
+                    </div>
+                    <button data-action="open-top-up-modal" class="w-full bg-green-600 hover:bg-green-500 p-3 rounded-lg flex items-center justify-center transition-colors">
+                        <i data-feather="dollar-sign" class="mr-2"></i><span>Top Up Saldo Kopi</span>
+                    </button>
+                    <button data-action="chat-admin" class="w-full mt-4 bg-sky-600 hover:bg-sky-500 p-3 rounded-lg flex items-center justify-center transition-colors">
+                        <i data-feather="send" class="mr-2"></i><span>Chat Admin</span>
+                    </button>
+                    ${specialRequestButton}
+                    ${currentUser.isAdmin ? `<button data-action="go-to-page" data-page="admin-panel" class="w-full mt-4 bg-red-600 hover:bg-red-500 p-3 rounded-lg flex items-center justify-center transition-colors"><i data-feather="sliders" class="mr-2"></i><span>Panel Admin</span></button>` : ''}
+                    <button data-action="logout" class="w-full mt-4 bg-zinc-700 hover:bg-zinc-600 p-3 rounded-lg flex items-center justify-center transition-colors">
+                        <i data-feather="log-out" class="mr-2"></i><span>Logout</span>
+                    </button>
+                </div>`;
+            feather.replace();
+        }
+
+        function renderPostDetail(container, postId) {
+            container.innerHTML = `<div id="post-detail-content" class="space-y-4">${loadingComponent()}</div>`;
+            const contentContainer = document.getElementById('post-detail-content');
+            
+            let unsubPost, unsubComments;
+
+            const postRef = doc(db, "artifacts", appId, "public", "data", "posts", postId);
+            unsubPost = onSnapshot(postRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const post = { id: docSnap.id, ...docSnap.data() };
+                    const postHTML = postComponent(post, true);
+                    const postCardContainer = contentContainer.querySelector('#post-card-container');
+                    if (postCardContainer) {
+                        postCardContainer.innerHTML = postHTML;
+                    } else {
+                        contentContainer.innerHTML = `
+                            <div id="post-card-container">${postHTML}</div>
+                            <div id="comment-section-container">${loadingComponent()}</div>`;
+                    }
+                    feather.replace();
+                } else {
+                    contentContainer.innerHTML = emptyStateComponent('alert-circle', 'Kiriman tidak ditemukan', 'Kiriman ini mungkin telah dihapus.');
+                    feather.replace();
+                }
+            });
+
+            const commentsQuery = query(collection(db, "artifacts", appId, "public", "data", "comments"), where("postId", "==", postId));
+            unsubComments = onSnapshot(commentsQuery, (querySnapshot) => {
+                const comments = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                comments.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+                const commentTree = buildCommentTree(comments);
+                const commentsHTML = commentTree.map(commentThreadComponent).join('');
+                const commentSectionContainer = document.getElementById('comment-section-container');
+                if (commentSectionContainer) {
+                    commentSectionContainer.innerHTML = `
+                        <div class="mt-6 space-y-4">${commentsHTML || '<p class="text-zinc-500 text-sm text-center mt-8">Jadilah yang pertama berkomentar.</p>'}</div>
+                        <div class="bg-zinc-800 p-2 rounded-lg mt-6">
+                            <textarea id="comment-input-toplevel" class="w-full bg-transparent text-sm placeholder-zinc-500 focus:outline-none" rows="2" placeholder="Tulis komentarmu..."></textarea>
+                            <div class="text-right mt-1">
+                                <button data-action="add-comment" data-id="${postId}" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-1 px-3 rounded-full text-xs">Kirim</button>
+                            </div>
+                        </div>`;
+                    feather.replace();
+                }
+            });
+
+            pageUnsubscribe = () => {
+                if (unsubPost) unsubPost();
+                if (unsubComments) unsubComments();
+            };
+        }
+
+        function renderAdminPanel(container) {
+            if (!currentUser?.isAdmin) {
+                container.innerHTML = emptyStateComponent('shield-off', 'Akses Ditolak', 'Hanya admin yang dapat mengakses halaman ini.');
+                feather.replace();
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-center space-x-2 mb-3 bg-zinc-800 p-1 rounded-lg">
+                        <button data-action="admin-switch-tab" data-value="users" class="admin-tab-btn active flex-1 text-sm font-semibold py-1.5 rounded-md transition-colors">Pengguna</button>
+                        <button data-action="admin-switch-tab" data-value="content" class="admin-tab-btn flex-1 text-sm font-semibold py-1.5 rounded-md transition-colors">Konten</button>
+                        <button data-action="admin-switch-tab" data-value="inbox" class="admin-tab-btn flex-1 text-sm font-semibold py-1.5 rounded-md transition-colors">Kotak Masuk</button>
+                    </div>
+                    <div id="admin-tab-content">${loadingComponent()}</div>
+                </div>
+            `;
+            adminSwitchTab('users'); // Load default tab
+        }
+        
+        async function renderCoffeeShop(container) {
+            let adminForm = '';
+            if (currentUser && currentUser.isAdmin) {
+                adminForm = `
+                    <div class="bg-zinc-800 p-4 rounded-lg mb-6">
+                        <h3 class="font-bold mb-3 text-amber-300">Tambah Kedai Kopi Baru</h3>
+                        <input id="shop-name" class="w-full bg-zinc-700 p-2 rounded mb-2 placeholder-zinc-400" placeholder="Nama Kedai">
+                        <input id="shop-address" class="w-full bg-zinc-700 p-2 rounded mb-2 placeholder-zinc-400" placeholder="Alamat">
+                        <textarea id="shop-description" class="w-full bg-zinc-700 p-2 rounded mb-2 placeholder-zinc-400" rows="3" placeholder="Deskripsi singkat"></textarea>
+                        <input id="shop-image-url" class="w-full bg-zinc-700 p-2 rounded mb-2 placeholder-zinc-400" placeholder="URL Gambar">
+                        <button data-action="add-coffee-shop" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 rounded-lg transition-colors">Tambah Kedai</button>
+                    </div>
+                `;
+            }
+            container.innerHTML = `${adminForm}<div id="coffee-shop-list" class="space-y-4">${loadingComponent()}</div>`;
+            const q = query(collection(db, "artifacts", appId, "public", "data", "coffee_shops"));
+            pageUnsubscribe = onSnapshot(q, (snapshot) => {
+                const shops = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                const listEl = document.getElementById('coffee-shop-list');
+                if (listEl) {
+                    if (shops.length > 0) {
+                        listEl.innerHTML = shops.map(shop => `
+                            <div class="bg-zinc-800 rounded-lg overflow-hidden">
+                                <img src="${shop.imageUrl || 'https://placehold.co/600x400/18181b/f4f4f5?text=Kedai+Kopi'}" alt="${shop.name}" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/18181b/f4f4f5?text=Error';">
+                                <div class="p-4">
+                                    <h4 class="font-bold text-lg text-amber-300">${shop.name}</h4>
+                                    <p class="text-sm text-zinc-400 mb-2">${shop.address}</p>
+                                    <p class="text-zinc-300">${shop.description}</p>
+                                </div>
+                            </div>
+                        `).join('');
+                    } else {
+                        listEl.innerHTML = emptyStateComponent('map-pin', 'Belum Ada Kedai', 'Admin belum menambahkan daftar kedai kopi di Sampit.');
+                    }
+                    feather.replace();
+                }
+            });
+        }
+        
+        // --- ACTION FUNCTIONS ---
+        async function createNewPost(button) {
+            const contentEl = document.getElementById('post-input');
+            const postCreatorEl = document.getElementById('post-creator');
+            const content = contentEl.value.trim();
+            const type = postCreatorEl.dataset.postType;
+
+            const minCeritaLength = 700;
+            const maxStatusLength = 100;
+            if (type === 'cerita' && content.length < minCeritaLength) {
+                showToast(`Cerita minimal ${minCeritaLength} karakter, bro.`, 'alert-circle');
+                button.disabled = false; return;
+            }
+            if (type === 'status' && content.length > maxStatusLength) {
+                showToast(`Status maksimal ${maxStatusLength} karakter aja.`, 'alert-circle');
+                button.disabled = false; return;
+            }
+            if (!content) {
+                showToast('Isi dulu dong, jangan kosong.', 'alert-circle');
+                button.disabled = false; return;
+            }
+
+            if (currentUser) {
+                button.innerHTML = `<i data-feather="loader" class="animate-spin mx-auto"></i>`;
+                feather.replace();
+                try {
+                    await addDoc(collection(db, "artifacts", appId, "public", "data", "posts"), {
+                        authorName: currentUser.name, authorId: currentUser.uid, authorAvatar: currentUser.avatar,
+                        content, type, mood: currentUser.mood || '☕', likes: [], commentCount: 0, createdAt: serverTimestamp()
+                    });
+                    contentEl.value = '';
+                    updateCharCounter();
+                    showToast('Sip, udah ke-post!', 'check-circle');
+                } catch (error) {
+                    console.error("Error creating post:", error);
+                    showToast('Gagal nge-post, coba lagi nanti.', 'alert-triangle');
+                } finally {
+                    button.innerHTML = `Kirim`;
+                }
+            }
+        }
+        
+        async function toggleLike(postId, button) {
+            if (!currentUser) return;
+            const postRef = doc(db, "artifacts", appId, "public", "data", "posts", postId);
+            try {
+                await runTransaction(db, async (transaction) => {
+                    const postSnap = await transaction.get(postRef);
+                    if (!postSnap.exists()) throw "Post does not exist!";
+                    
+                    const postData = postSnap.data();
+                    const likes = postData.likes || [];
+                    if (likes.includes(currentUser.uid)) {
+                        transaction.update(postRef, { likes: arrayRemove(currentUser.uid) });
+                    } else {
+                        transaction.update(postRef, { likes: arrayUnion(currentUser.uid) });
+                    }
+                });
+            } catch (error) {
+                console.error("Error toggling like:", error);
+                showToast("Gagal ngasih like.", "alert-triangle");
+            }
+        }
+
+        async function sendTip(recipientId, amount) {
+            if (currentUser.balance < amount) {
+                showToast('Duh, saldo kopimu kurang.', 'alert-circle');
+                return;
+            }
+            closeModal();
+            showToast('Lagi ngirim tip...', 'loader');
+
+            const senderRef = doc(db, "artifacts", appId, "users", currentUser.uid);
+            const recipientRef = doc(db, "artifacts", appId, "users", recipientId);
+
+            try {
+                await runTransaction(db, async (transaction) => {
+                    const senderDoc = await transaction.get(senderRef);
+                    const recipientDoc = await transaction.get(recipientRef);
+
+                    if (!senderDoc.exists() || !recipientDoc.exists()) throw "User document not found!";
+                    
+                    const newSenderBalance = (senderDoc.data().balance || 0) - amount;
+                    if (newSenderBalance < 0) throw "Saldo tidak cukup!";
+                    
+                    const newRecipientBalance = (recipientDoc.data().balance || 0) + amount;
+
+                    transaction.update(senderRef, { balance: newSenderBalance });
+                    transaction.update(recipientRef, { balance: newRecipientBalance });
+                });
+                showToast(`Tip ${formatCurrency(amount)} berhasil dikirim!`, 'check-circle');
+            } catch (error) {
+                console.error("Transaction failed: ", error);
+                showToast(error.message === "Saldo tidak cukup!" ? error.message : 'Gagal mengirim tip.', 'alert-triangle');
+            }
+        }
+        
+        async function addComment(postId, parentId = null, button) {
+            const inputId = parentId ? `reply-input-${parentId}` : 'comment-input-toplevel';
+            const inputEl = document.getElementById(inputId);
+            const content = inputEl.value.trim();
+            if (!content) return;
+
+            try {
+                const postRef = doc(db, "artifacts", appId, "public", "data", "posts", postId);
+                const commentsCol = collection(db, "artifacts", appId, "public", "data", "comments");
+                
+                await runTransaction(db, async (transaction) => {
+                    const postDoc = await transaction.get(postRef);
+                    if (!postDoc.exists()) {
+                        throw "Post does not exist!";
+                    }
+                    
+                    const newCommentCount = (postDoc.data().commentCount || 0) + 1;
+                    transaction.update(postRef, { commentCount: newCommentCount });
+                    
+                    const newCommentRef = doc(commentsCol);
+                    transaction.set(newCommentRef, {
+                        postId,
+                        parentId,
+                        content,
+                        authorId: currentUser.uid,
+                        authorName: currentUser.name,
+                        authorAvatar: currentUser.avatar,
+                        createdAt: serverTimestamp()
+                    });
+                });
+
+                inputEl.value = '';
+                if(parentId) {
+                    const formContainer = document.getElementById(`reply-form-${parentId}`);
+                    formContainer.classList.add('hidden');
+                    formContainer.innerHTML = '';
+                }
+                showToast('Komentar ditambahkan!', 'check-circle');
+            } catch (error) {
+                console.error("Error adding comment:", error);
+                showToast('Gagal menambahkan komentar.', 'alert-triangle');
+            }
+        }
+
+        async function setMood(mood) {
+            if (!currentUser) return;
+            const userRef = doc(db, "artifacts", appId, "users", currentUser.uid);
+            try {
+                await updateDoc(userRef, { mood: mood });
+                showToast(`Mood diubah menjadi ${mood}`, 'coffee');
+            } catch (error) {
+                console.error("Error setting mood:", error);
+                showToast("Gagal mengubah mood.", "alert-triangle");
+            }
+        }
+
+        async function toggleSave(postId, button) {
+            if (!currentUser) return;
+            const userRef = doc(db, "artifacts", appId, "users", currentUser.uid);
+            const isSaved = currentUser.savedPosts?.includes(postId);
+            try {
+                await updateDoc(userRef, {
+                    savedPosts: isSaved ? arrayRemove(postId) : arrayUnion(postId)
+                });
+                showToast(isSaved ? 'Dihapus dari Rak Kopi' : 'Disimpan di Rak Kopi', 'bookmark');
+            } catch (error) {
+                console.error("Error toggling save:", error);
+                showToast("Gagal menyimpan post.", "alert-triangle");
+            }
+        }
+
+        function confirmDeletePost(postId) {
+            showModal(
+                'Hapus Kiriman?',
+                '<p class="text-zinc-400">Yakin mau hapus postingan ini? Nggak bisa balik lagi lho.</p>',
+                [
+                    { text: 'Batal', class: 'bg-zinc-600 hover:bg-zinc-500', action: 'close' },
+                    { text: 'Hapus', class: 'bg-red-600 hover:bg-red-500', action: () => deletePost(postId) },
+                ]
+            );
+        }
+
+        async function deletePost(postId) {
+            closeModal();
+            showToast('Menghapus kiriman...', 'loader');
+            const postRef = doc(db, "artifacts", appId, "public", "data", "posts", postId);
+            try {
+                await deleteDoc(postRef);
+                showToast('Kiriman berhasil dihapus.', 'check-circle');
+                if (currentPageId === 'post-detail' || currentPageId === 'admin-panel') {
+                    showPage('timeline', {}, true);
+                }
+            } catch (error) {
+                console.error("Error deleting post:", error);
+                showToast('Gagal menghapus kiriman.', 'alert-triangle');
+            }
+        }
+
+        function openDonationModal(authorId, authorName) {
+            const content = `
+                <p class="text-zinc-400 mb-4">Kasih apresiasi buat ${authorName} untuk ceritanya.</p>
+                <div id="tip-selection" class="grid grid-cols-5 gap-2 mb-4">
+                    <button data-amount="1000" class="tip-amount-btn py-2 rounded-lg transition-colors">Rp 1k</button>
+                    <button data-amount="2000" class="tip-amount-btn py-2 rounded-lg transition-colors">Rp 2k</button>
+                    <button data-amount="3000" class="tip-amount-btn py-2 rounded-lg transition-colors selected">Rp 3k</button>
+                    <button data-amount="4000" class="tip-amount-btn py-2 rounded-lg transition-colors">Rp 4k</button>
+                    <button data-amount="5000" class="tip-amount-btn py-2 rounded-lg transition-colors">Rp 5k</button>
+                </div>
+                <input id="custom-tip-input" type="number" class="w-full bg-zinc-700 p-2 rounded placeholder-zinc-400" placeholder="Atau masukin jumlah lain">
+            `;
+
+            showModal('Kasih Tip Kopi', content, [
+                { text: 'Batal', class: 'bg-zinc-600 hover:bg-zinc-500', action: 'close' },
+                { text: 'Kirim Tip', class: 'bg-green-600 hover:bg-green-500', action: () => {
+                    const selectedBtn = document.querySelector('.tip-amount-btn.selected');
+                    const customInput = document.getElementById('custom-tip-input');
+                    let amount = selectedBtn ? parseInt(selectedBtn.dataset.amount) : 0;
+                    if (customInput.value) {
+                        amount = parseInt(customInput.value);
+                    }
+                    if (amount > 0) {
+                        sendTip(authorId, amount);
+                    } else {
+                        showToast('Pilih atau masukkan jumlah tip.', 'alert-circle');
+                    }
+                }},
+            ]);
+            
+            document.querySelectorAll('.tip-amount-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tip-amount-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    document.getElementById('custom-tip-input').value = '';
+                });
+            });
+            document.getElementById('custom-tip-input').addEventListener('input', () => {
+                 document.querySelectorAll('.tip-amount-btn').forEach(b => b.classList.remove('selected'));
+            });
+        }
+        
+        async function updateName(button) {
+            const input = document.getElementById('update-name-input');
+            const newName = input.value.trim();
+            if (newName.length < 3 || newName.length > 25) {
+                showToast('Nama harus antara 3 dan 25 karakter.', 'alert-circle');
+                button.disabled = false; return;
+            }
+            const userRef = doc(db, "artifacts", appId, "users", currentUser.uid);
+            try {
+                await updateDoc(userRef, { name: newName });
+                showToast('Nama berhasil diperbarui!', 'check-circle');
+            } catch (error) {
+                console.error("Error updating name:", error);
+                showToast('Gagal memperbarui nama.', 'alert-triangle');
+            }
+        }
+
+        async function openAdminChat(prefilledMessage = '') {
+            if (currentUser.isAdmin) {
+                showToast('Admin tidak bisa chat dengan diri sendiri.', 'info');
+                return;
+            }
+            showPage('admin-chat', { userId: currentUser.uid, userName: currentUser.name });
+            if (prefilledMessage) {
+                setTimeout(() => {
+                    const input = document.getElementById('admin-message-input');
+                    if (input) input.value = prefilledMessage;
+                }, 500);
+            }
+        }
+
+        async function sendAdminMessage(recipientId) {
+            const input = document.getElementById('admin-message-input');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            const messageData = {
+                text: text,
+                senderId: currentUser.uid,
+                userName: currentUser.name,
+                authorAvatar: currentUser.avatar,
+                recipientId: currentUser.uid === ADMIN_UID ? recipientId : ADMIN_UID,
+                participants: [currentUser.uid, recipientId].sort(),
+                createdAt: serverTimestamp(),
+            };
+
+            try {
+                await addDoc(collection(db, "artifacts", appId, "public", "data", "admin_chats"), messageData);
+                input.value = '';
+            } catch (error) {
+                console.error("Error sending admin message:", error);
+                showToast('Gagal mengirim pesan.', 'alert-triangle');
+            }
+        }
+
+        async function addCoffeeShop(button) {
+            const name = document.getElementById('shop-name').value.trim();
+            const address = document.getElementById('shop-address').value.trim();
+            const description = document.getElementById('shop-description').value.trim();
+            const imageUrl = document.getElementById('shop-image-url').value.trim();
+
+            if (!name || !address) {
+                showToast('Nama dan alamat kedai harus diisi.', 'alert-circle');
+                button.disabled = false; return;
+            }
+
+            try {
+                await addDoc(collection(db, "artifacts", appId, "public", "data", "coffee_shops"), {
+                    name, address, description, imageUrl,
+                    addedBy: currentUser.uid,
+                    createdAt: serverTimestamp()
+                });
+                showToast('Kedai kopi berhasil ditambahkan.', 'check-circle');
+                document.getElementById('shop-name').value = '';
+                document.getElementById('shop-address').value = '';
+                document.getElementById('shop-description').value = '';
+                document.getElementById('shop-image-url').value = '';
+            } catch (error) {
+                console.error("Error adding coffee shop:", error);
+                showToast('Gagal menambahkan kedai kopi.', 'alert-triangle');
+            }
+        }
+
+        // --- UI COMPONENTS & HELPERS ---
+        function loadingComponent() { return `<div class="flex justify-center items-center p-10"><i data-feather="loader" class="animate-spin text-amber-400 w-8 h-8"></i></div>`; }
+        function emptyStateComponent(icon, title, message) { return `<div class="text-center py-16 px-6 text-zinc-500"><i data-feather="${icon}" class="w-16 h-16 mx-auto mb-4"></i><h3 class="text-lg font-semibold text-zinc-300">${title}</h3><p class="text-sm">${message}</p></div>`; }
+        
+        function postComponent(post, isDetailed = false) {
+            if (!post || !post.authorName) return '';
+            const postDate = post.createdAt ? new Date(post.createdAt.seconds * 1000).toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Baru saja';
+            const isLiked = currentUser && post.likes?.includes(currentUser.uid);
+            const isSaved = currentUser && currentUser.savedPosts?.includes(post.id);
+            const canDelete = currentUser && (currentUser.isAdmin || currentUser.uid === post.authorId);
+            
+            const typeBadges = {
+                'cerita': `<div class="flex items-center space-x-1.5 text-xs font-semibold rounded-full px-2 py-0.5 bg-amber-500/20 text-amber-400"><i data-feather="file-text" class="w-3 h-3"></i><span>Cerita</span></div>`,
+                'status': `<div class="flex items-center space-x-1.5 text-xs font-semibold rounded-full px-2 py-0.5 bg-sky-500/20 text-sky-400"><i data-feather="zap" class="w-3 h-3"></i><span>Status</span></div>`,
+                'check-in': `<div class="flex items-center space-x-1.5 text-xs font-semibold rounded-full px-2 py-0.5 bg-green-500/20 text-green-400"><i data-feather="map-pin" class="w-3 h-3"></i><span>Check-in</span></div>`
+            };
+            const typeBadge = typeBadges[post.type] || '';
+
+            let tipButton = '';
+            if (post.type === 'cerita' && currentUser && post.authorId !== currentUser.uid) {
+                tipButton = `<button data-action="open-donation-modal" data-author-id="${post.authorId}" data-author-name="${post.authorName}" class="flex items-center space-x-2 text-green-400 hover:text-green-300 transition-colors">
+                    <i data-feather="gift" class="w-5 h-5"></i><span class="text-sm font-medium">Kasih Tip</span>
+                </button>`;
+            }
+            
+            // Tagging/Mention System
+            const taggedContent = post.content
+                .replace(/@([\w\s]+)/g, '<span class="mention-tag">@$1</span>')
+                .replace(/#([\w\s]+)/g, '<span class="kedai-tag">#$1</span>');
+
+            return `
+                <div class="bg-zinc-800/50 backdrop-blur-sm ring-1 ring-white/5 rounded-xl p-4 flex flex-col space-y-4">
+                    <div class="flex justify-between items-start">
+                        <div class="flex items-center space-x-3">
+                            <i data-feather="${post.authorAvatar || 'user'}" class="w-10 h-10 text-amber-400 bg-zinc-700 rounded-full p-2"></i>
+                            <div>
+                                <p class="font-semibold text-zinc-100">${post.authorName}</p>
+                                <p class="text-xs text-zinc-500">${postDate}</p>
+                            </div>
+                        </div>
+                        ${canDelete ? `<button data-action="delete-post" data-id="${post.id}" class="text-zinc-500 hover:text-red-500"><i data-feather="trash-2" class="w-4 h-4"></i></button>` : ''}
+                    </div>
+                    
+                    ${typeBadge ? `<div class="pt-1">${typeBadge}</div>` : ''}
+
+                    <p class="text-zinc-300 whitespace-pre-wrap leading-relaxed ${isDetailed ? '' : 'max-h-60 overflow-hidden'}">${taggedContent}</p>
+                    ${!isDetailed && post.content.length > 350 ? `<button data-action="go-to-post" data-id="${post.id}" class="text-amber-400 text-sm self-start -mt-2">Lanjut baca...</button>` : ''}
+
+                    <div class="flex justify-between items-center text-zinc-400 pt-3">
+                        <div class="flex items-center space-x-5">
+                            <button data-action="toggle-like" data-id="${post.id}" class="icon-btn flex items-center space-x-2 hover:text-red-400 transition-colors ${isLiked ? 'text-red-500' : ''}">
+                                <i data-feather="heart" class="w-5 h-5 ${isLiked ? 'fill-current' : ''}"></i>
+                                <span class="text-sm font-medium">${post.likes?.length || 0}</span>
+                            </button>
+                            <button data-action="go-to-post" data-id="${post.id}" class="icon-btn flex items-center space-x-2 hover:text-amber-300 transition-colors">
+                                <i data-feather="message-square" class="w-5 h-5"></i>
+                                <span class="text-sm font-medium">${post.commentCount || 0}</span>
+                            </button>
+                            ${tipButton}
+                        </div>
+                        <button data-action="toggle-save" data-id="${post.id}" class="icon-btn hover:text-blue-400 transition-colors ${isSaved ? 'text-blue-500' : ''}">
+                            <i data-feather="bookmark" class="w-5 h-5 ${isSaved ? 'fill-current' : ''}"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
+        }
+
+        function showToast(message, icon = 'info') {
+            const toast = document.getElementById('toast');
+            if(!toast) return;
+            toast.innerHTML = `<i data-feather="${icon}"></i> ${message}`;
+            feather.replace();
+            toast.classList.add('show');
+            setTimeout(() => { toast.classList.remove('show'); }, 3000);
+        }
+
+        function showModal(title, contentHTML, actions = []) {
+            const modal = document.getElementById('modal');
+            const modalContent = document.getElementById('modal-content');
+            
+            const actionsHTML = actions.map(action => 
+                `<button class="modal-action-btn flex-1 py-2 px-4 rounded-lg font-semibold text-white transition-colors ${action.class}">${action.text}</button>`
+            ).join('');
+
+            modalContent.innerHTML = `
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-lg">${title}</h3>
+                    <button class="close-modal-btn text-zinc-500 hover:text-white"><i data-feather="x"></i></button>
+                </div>
+                <div>${contentHTML}</div>
+                <div class="flex gap-2 mt-6">
+                    ${actionsHTML}
+                </div>
+            `;
+            feather.replace();
+
+            modalContent.querySelectorAll('.modal-action-btn').forEach((btn, index) => {
+                btn.addEventListener('click', () => {
+                    const actionFunc = actions[index].action;
+                    if (typeof actionFunc === 'function') {
+                        actionFunc();
+                    } else if (actionFunc === 'close') {
+                        closeModal();
+                    }
+                });
+            });
+            
+            modal.classList.add('visible');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('visible');
+        }
+        
+        function updateCharCounter() {
+            const postCreatorEl = document.getElementById('post-creator');
+            const postInputEl = document.getElementById('post-input');
+            const charCounterEl = document.getElementById('char-counter');
+            const sendButton = postCreatorEl.querySelector('[data-action="send-post"]');
+            if (!postCreatorEl || !postInputEl || !charCounterEl || !sendButton) return;
+
+            const type = postCreatorEl.dataset.postType;
+            const currentLength = postInputEl.value.length;
+            
+            let isValid = false;
+            if (type === 'cerita') {
+                const minLength = 700;
+                charCounterEl.textContent = `${currentLength} / ${minLength}+ karakter`;
+                isValid = currentLength >= minLength;
+                charCounterEl.classList.toggle('text-red-500', !isValid && currentLength > 0);
+            } else { // status
+                const maxLength = 100;
+                charCounterEl.textContent = `${currentLength} / ${maxLength} karakter`;
+                isValid = currentLength > 0 && currentLength <= maxLength;
+                charCounterEl.classList.toggle('text-red-500', currentLength > maxLength);
+            }
+            sendButton.disabled = !isValid;
+        }
+        
+        // --- ALL OTHER FUNCTIONS ---
+        function renderHangout(container) {
+            container.innerHTML = `
+                <div class="space-y-6">
+                    <div class="bg-zinc-800 p-4 rounded-lg">
+                        <h3 class="font-bold mb-3 text-amber-300">Bikin Jadwal Hangout Baru</h3>
+                        <input id="hangout-title" class="w-full bg-zinc-700 p-2 rounded mb-2 placeholder-zinc-400" placeholder="Nama Acara, cth: Ngopi Sore Ceria">
+                        <input id="hangout-location" class="w-full bg-zinc-700 p-2 rounded mb-2 placeholder-zinc-400" placeholder="Lokasi, cth: Kedai Kopi Senja">
+                        <input id="hangout-time" type="datetime-local" class="w-full bg-zinc-700 p-2 rounded mb-2 placeholder-zinc-400 text-zinc-400">
+                        <input id="hangout-tags" class="w-full bg-zinc-700 p-2 rounded mb-2 placeholder-zinc-400" placeholder="Tags, cth: #NgopiSantai #KerjaBareng">
+                        <button data-action="create-hangout" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 rounded-lg transition-colors">Buat Jadwal</button>
+                    </div>
+                    <div id="hangout-list" class="space-y-4">${loadingComponent()}</div>
+                </div>
+            `;
+            
+            const q = query(collection(db, "artifacts", appId, "public", "data", "hangouts"), orderBy("time", "desc"));
+            pageUnsubscribe = onSnapshot(q, async (snapshot) => {
+                const hangouts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                for (let h of hangouts) {
+                    if (h.participants && Object.keys(h.participants).length > 0) {
+                        const uids = Object.keys(h.participants);
+                        const userPromises = uids.map(uid => getDoc(doc(db, "artifacts", appId, "users", uid)));
+                        const userDocs = await Promise.all(userPromises);
+                        h.participantDetails = userDocs.filter(d => d.exists()).map(d => d.data());
+                    } else {
+                        h.participantDetails = [];
+                    }
+                }
+
+                const listEl = document.getElementById('hangout-list');
+                if (listEl) {
+                    listEl.innerHTML = hangouts.length > 0 ? hangouts.map(h => {
+                        const userStatus = h.participants?.[currentUser.uid];
+                        const isCreator = h.creatorId === currentUser.uid;
+                        
+                        let actionButton;
+                        if (isCreator) {
+                             const pendingCount = Object.values(h.participants).filter(s => s === 'pending').length;
+                             const badge = pendingCount > 0 ? `<span class="ml-2 bg-red-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">${pendingCount}</span>` : '';
+                            actionButton = `<button data-action="manage-hangout-requests" data-id="${h.id}" class="font-semibold py-2 px-5 rounded-full flex items-center justify-center bg-sky-500 hover:bg-sky-400 text-white shadow-lg shadow-sky-500/20">Kelola Permintaan ${badge}</button>`;
+                        } else if (userStatus === 'approved') {
+                            actionButton = `<button class="font-semibold py-2 px-5 rounded-full bg-zinc-600 text-zinc-300 cursor-not-allowed">Kamu Bergabung</button>`;
+                        } else if (userStatus === 'pending') {
+                            actionButton = `<button class="font-semibold py-2 px-5 rounded-full bg-zinc-600 text-zinc-300 cursor-not-allowed">Menunggu Persetujuan</button>`;
+                        } else {
+                            actionButton = `<button data-action="request-to-join-hangout" data-id="${h.id}" class="font-semibold py-2 px-5 rounded-full transition-all duration-300 bg-teal-500 hover:bg-teal-400 text-white shadow-lg shadow-teal-500/20">Minta Gabung</button>`;
+                        }
+
+                        const tagsHTML = (h.tags || []).map(tag => `<span class="bg-zinc-700 text-zinc-300 text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full">#${tag}</span>`).join('');
+                        
+                        const approvedParticipants = h.participantDetails.filter(p => h.participants[p.uid] === 'approved' || h.participants[p.uid] === 'creator');
+                        const participantsHTML = approvedParticipants.slice(0, 5).map((p, i) => `
+                            <div class="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center ring-2 ring-zinc-800 ${i > 0 ? '-ml-3' : ''} z-${5-i}">
+                                <i data-feather="${p.avatar}" class="w-5 h-5 text-amber-400"></i>
+                            </div>
+                        `).join('');
+                        const remainingParticipants = approvedParticipants.length > 5 ? `<div class="w-8 h-8 rounded-full bg-zinc-600 flex items-center justify-center ring-2 ring-zinc-800 -ml-3 z-0 text-xs font-bold">+${approvedParticipants.length - 5}</div>` : '';
+
+                        return `
+                        <div class="bg-gradient-to-br from-zinc-800 to-zinc-800/50 p-4 rounded-xl shadow-lg border border-zinc-700/50">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-bold text-lg text-amber-300">${h.title}</h4>
+                                    <p class="text-sm text-zinc-400">oleh ${h.creatorName}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-semibold text-sm">${formatHangoutTime(h.time.seconds)}</p>
+                                </div>
+                            </div>
+                            <div class="my-3 space-y-1 text-sm">
+                                <p class="flex items-center gap-2"><i data-feather="map-pin" class="w-4 h-4"></i>${h.location}</p>
+                            </div>
+                            <div class="my-4 flex flex-wrap gap-2">${tagsHTML}</div>
+                            <div class="flex justify-between items-center mt-4">
+                                <div class="flex items-center">
+                                    ${participantsHTML}
+                                    ${remainingParticipants}
+                                </div>
+                                ${actionButton}
+                            </div>
+                        </div>
+                        `
+                    }).join('') : emptyStateComponent('calendar', 'Belum Ada Jadwal', 'Jadilah yang pertama membuat jadwal hangout!');
+                    feather.replace();
+                }
+            });
+        }
+
+        function renderRacikanRasa(container) {
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="bg-zinc-800 p-4 rounded-lg">
+                        <h3 class="font-bold mb-3 text-amber-300">Bagikan Racikan Kopi Andalanku</h3>
+                        <input id="recipe-name" class="w-full bg-zinc-700 p-2 rounded mb-2 placeholder-zinc-400" placeholder="Nama Resep, cth: Kopi Susu Gula Aren Spesial">
+                        <textarea id="recipe-ingredients" class="w-full bg-zinc-700 p-2 rounded mb-2 placeholder-zinc-400" rows="4" placeholder="Bahan-bahan (pisahkan dengan baris baru)"></textarea>
+                        <textarea id="recipe-steps" class="w-full bg-zinc-700 p-2 rounded mb-2 placeholder-zinc-400" rows="6" placeholder="Langkah-langkah pembuatan (pisahkan dengan baris baru)"></textarea>
+                        <button data-action="submit-recipe" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 rounded-lg transition-colors">Bagikan Resep</button>
+                    </div>
+                    <div id="recipe-list" class="space-y-4">${loadingComponent()}</div>
+                </div>
+            `;
+            const q = query(collection(db, "artifacts", appId, "public", "data", "recipes"), orderBy("createdAt", "desc"));
+            pageUnsubscribe = onSnapshot(q, (snapshot) => {
+                const recipes = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                const listEl = document.getElementById('recipe-list');
+                if (listEl) {
+                    listEl.innerHTML = recipes.length > 0 ? recipes.map(r => `
+                        <div class="bg-zinc-800 p-4 rounded-lg">
+                            <h4 class="font-bold text-lg text-amber-300">${r.name}</h4>
+                            <p class="text-sm text-zinc-400 mb-3">oleh ${r.authorName}</p>
+                            <h5 class="font-semibold text-zinc-200 mb-1">Bahan:</h5>
+                            <ul class="list-disc list-inside text-zinc-300 mb-3">${r.ingredients.split('\n').map(i => `<li>${i}</li>`).join('')}</ul>
+                            <h5 class="font-semibold text-zinc-200 mb-1">Langkah:</h5>
+                            <ol class="list-decimal list-inside text-zinc-300">${r.steps.split('\n').map(s => `<li>${s}</li>`).join('')}</ol>
+                        </div>
+                    `).join('') : emptyStateComponent('file-text', 'Belum Ada Resep', 'Jadilah yang pertama membagikan racikan kopi andalanmu.');
+                }
+            });
+        }
+
+        function renderSuratUap(container) {
+            container.innerHTML = `
+                <div class="flex flex-col h-full" style="height: calc(100vh - 200px);">
+                    <div id="message-list" class="flex-grow space-y-4 overflow-y-auto p-1 mb-4">
+                        ${loadingComponent()}
+                    </div>
+                    <div class="flex gap-2 p-2 bg-zinc-800 rounded-lg mt-auto">
+                        <input id="message-input" class="flex-grow bg-transparent focus:outline-none" placeholder="Ketik pesanmu...">
+                        <button data-action="send-message" class="bg-amber-600 hover:bg-amber-500 rounded-full p-2 text-white"><i data-feather="send"></i></button>
+                    </div>
+                </div>
+            `;
+            const q = query(collection(db, "artifacts", appId, "public", "data", "public_chat"), orderBy("createdAt", "desc"));
+            pageUnsubscribe = onSnapshot(q, (snapshot) => {
+                const messages = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).reverse();
+                const listEl = document.getElementById('message-list');
+                if (listEl) {
+                    listEl.innerHTML = messages.length > 0 ? messages.map(msg => `
+                        <div class="flex items-start gap-3">
+                            <i data-feather="${msg.authorAvatar}" class="w-8 h-8 text-amber-400 bg-zinc-700 rounded-full p-1.5 mt-1 flex-shrink-0"></i>
+                            <div>
+                                <p class="font-semibold text-sm">${msg.authorName}</p>
+                                <div class="bg-zinc-700 p-2 rounded-lg rounded-tl-none mt-1 inline-block">
+                                    <p class="text-zinc-200">${msg.text}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('') : emptyStateComponent('mail', 'Mulai Obrolan', 'Kirim pesan pertama di Surat dari Uap.');
+                    feather.replace();
+                    listEl.scrollTop = listEl.scrollHeight;
+                }
+            });
+        }
+
+        function renderSekitar(container) {
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="bg-zinc-800 p-4 rounded-lg text-center">
+                        <p class="mb-3 text-zinc-300">Biar bisa liat siapa aja yang deketan, nyalain radarmu dulu, yuk!</p>
+                        <button data-action="share-location" class="bg-teal-600 hover:bg-teal-500 text-white font-bold py-2 px-6 rounded-lg transition-colors">
+                            <i data-feather="radio" class="inline-block mr-2"></i>Nyalain Radar Kamu
+                        </button>
+                    </div>
+                    <div id="nearby-users-list" class="space-y-3">${loadingComponent()}</div>
+                </div>
+            `;
+            feather.replace();
+
+            const oneHourAgo = Timestamp.fromMillis(Date.now() - 60 * 60 * 1000);
+            const q = query(collection(db, "artifacts", appId, "public", "data", "locations"), where("updatedAt", ">", oneHourAgo));
+            
+            pageUnsubscribe = onSnapshot(q, (snapshot) => {
+                const users = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).filter(u => u.id !== currentUser.uid);
+                const listEl = document.getElementById('nearby-users-list');
+                if (listEl) {
+                    listEl.innerHTML = users.length > 0 ? users.map(u => `
+                        <div class="bg-zinc-800/50 p-3 rounded-lg flex items-center justify-between transition-all hover:bg-zinc-800">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 bg-zinc-700 rounded-full flex items-center justify-center">
+                                    <i data-feather="${u.avatar}" class="w-6 h-6 text-amber-400"></i>
+                                </div>
+                                <div>
+                                    <p class="font-semibold">${u.name}</p>
+                                    <p class="text-xs text-zinc-400">Mood: ${u.mood} &bull; ${formatTimeAgo(u.updatedAt.seconds)}</p>
+                                </div>
+                            </div>
+                            <button data-action="send-signal" data-signal-to="${u.id}" data-author-name="${u.name}" class="bg-sky-500/20 hover:bg-sky-500/40 text-sky-400 font-bold py-2 px-3 rounded-lg text-xs transition-colors">
+                                Kirim Sinyal 🤙
+                            </button>
+                        </div>
+                    `).join('') : emptyStateComponent('wifi-off', 'Radar Sepi', 'Waduh, nggak ada siapa-siapa. Coba lagi nanti atau ajak temanmu!');
+                    feather.replace();
+                }
+            }, (error) => {
+                console.error("Error fetching nearby users:", error);
+                container.innerHTML = emptyStateComponent('alert-triangle', 'Gagal Memuat', 'Tidak dapat mengambil data lokasi. Periksa izin database.');
+            });
+        }
+
+        async function renderCheckIn(container) {
+            const shopsQuery = query(collection(db, "artifacts", appId, "public", "data", "coffee_shops"));
+            const shopsSnapshot = await getDocs(shopsQuery);
+            const shops = shopsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+            if (shops.length === 0) {
+                container.innerHTML = emptyStateComponent('map-pin', 'Tidak Ada Kedai', 'Admin belum menambahkan kedai untuk check-in.');
+                feather.replace();
+                return;
+            }
+
+            const options = shops.map(s => `<option value="${s.id}|${s.name}">${s.name}</option>`).join('');
+            container.innerHTML = `
+                <div class="bg-zinc-800 p-4 rounded-lg space-y-4">
+                    <h3 class="font-bold text-amber-300">Pilih Kedai Kopi</h3>
+                    <select id="checkin-shop-select" class="w-full bg-zinc-700 p-2 rounded text-zinc-200">
+                        ${options}
+                    </select>
+                    <textarea id="checkin-status" class="w-full bg-zinc-700 p-2 rounded placeholder-zinc-400" rows="3" placeholder="Lagi ngapain di sini? (opsional)"></textarea>
+                    <button data-action="check-in" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 rounded-lg transition-colors">Check-in Sekarang</button>
+                </div>
+            `;
+        }
+
+        function renderAdminChat(container, userId, userName) {
+            container.innerHTML = `
+                <div class="flex flex-col h-full">
+                    <div id="admin-message-list" class="flex-grow space-y-4 overflow-y-auto p-1 mb-4">
+                        ${loadingComponent()}
+                    </div>
+                    <div class="flex gap-2 p-2 bg-zinc-800 rounded-lg">
+                        <input id="admin-message-input" class="flex-grow bg-transparent focus:outline-none" placeholder="Ketik balasan...">
+                        <button data-action="send-admin-message" data-id="${userId}" class="bg-amber-600 hover:bg-amber-500 rounded-full p-2 text-white"><i data-feather="send"></i></button>
+                    </div>
+                </div>
+            `;
+            feather.replace();
+
+            const q = query(
+                collection(db, "artifacts", appId, "public", "data", "admin_chats"),
+                where("participants", "array-contains", currentUser.uid),
+                orderBy("createdAt", "asc")
+            );
+
+            pageUnsubscribe = onSnapshot(q, (snapshot) => {
+                let messages = snapshot.docs.map(doc => doc.data());
+                messages = messages.filter(m => m.participants.includes(userId) && m.participants.includes(currentUser.uid));
+                
+                const listEl = document.getElementById('admin-message-list');
+                if (listEl) {
+                    listEl.innerHTML = messages.length > 0 ? messages.map(msg => {
+                        const isMe = msg.senderId === currentUser.uid;
+                        return `
+                        <div class="flex items-start gap-3 ${isMe ? 'flex-row-reverse' : ''}">
+                            <i data-feather="${msg.senderId === ADMIN_UID ? 'award' : msg.authorAvatar || 'user'}" class="w-8 h-8 text-amber-400 bg-zinc-700 rounded-full p-1.5 mt-1"></i>
+                            <div>
+                                <p class="font-semibold text-sm ${isMe ? 'text-right' : ''}">${msg.userName}</p>
+                                <div class="p-2 rounded-lg mt-1 ${isMe ? 'bg-amber-800 rounded-br-none' : 'bg-zinc-700 rounded-tl-none'}">
+                                    <p class="text-zinc-200">${msg.text}</p>
+                                </div>
+                            </div>
+                        </div>
+                        `
+                    }).join('') : emptyStateComponent('send', 'Mulai Percakapan', 'Kirim pesan pertama ke admin.');
+                    feather.replace();
+                    listEl.scrollTop = listEl.scrollHeight;
+                }
+            });
+        }
+
+        async function renderRakKopi(container) {
+            if (!currentUser || !currentUser.savedPosts || currentUser.savedPosts.length === 0) {
+                container.innerHTML = emptyStateComponent('bookmark', 'Rak Kopi Kosong', 'Simpan cerita atau status untuk membacanya lagi nanti.');
+                feather.replace();
+                return;
+            }
+
+            const postPromises = currentUser.savedPosts.map(postId => getDoc(doc(db, "artifacts", appId, "public", "data", "posts", postId)));
+            const postDocs = await Promise.all(postPromises);
+            const posts = postDocs.filter(doc => doc.exists()).map(doc => ({ id: doc.id, ...doc.data() }));
+
+            container.innerHTML = `<div class="space-y-4">${posts.map(p => postComponent(p)).join('') || emptyStateComponent('bookmark', 'Rak Kopi Kosong', 'Post yang disimpan akan muncul di sini.')}</div>`;
+            feather.replace();
+        }
+        
+        function buildCommentTree(comments) {
+            const commentMap = {}; 
+            comments.forEach(c => { 
+                c.replies = []; 
+                commentMap[c.id] = c; 
+            }); 
+            const tree = []; 
+            comments.forEach(c => { 
+                if(c.parentId && commentMap[c.parentId]) { 
+                    commentMap[c.parentId].replies.push(c); 
+                } else { 
+                    tree.push(c); 
+                }
+            }); 
+            return tree; 
+        }
+
+        function showReplyForm(commentId) {
+            const formContainer = document.getElementById(`reply-form-${commentId}`);
+            if (formContainer.classList.contains('hidden')) {
+                formContainer.innerHTML = `
+                    <div class="bg-zinc-700/60 p-2 rounded-lg">
+                        <textarea id="reply-input-${commentId}" class="w-full bg-transparent text-sm placeholder-zinc-400 focus:outline-none" rows="2" placeholder="Balas komentar..."></textarea>
+                        <div class="text-right mt-1">
+                            <button data-action="add-comment" data-id="${currentPageParams.postId}" data-parent-id="${commentId}" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-1 px-3 rounded-full text-xs">Kirim</button>
+                        </div>
+                    </div>
+                `;
+                formContainer.classList.remove('hidden');
+                document.getElementById(`reply-input-${commentId}`).focus();
+            } else {
+                formContainer.classList.add('hidden');
+                formContainer.innerHTML = '';
+            }
+        }
+
+        function commentComponent(comment) {
+            const commentDate = comment.createdAt ? new Date(comment.createdAt.seconds * 1000).toLocaleDateString('id-ID') : 'Baru saja';
+            return `
+                <div class="flex items-start space-x-3">
+                    <i data-feather="${comment.authorAvatar || 'user'}" class="w-8 h-8 text-amber-400 bg-zinc-700 rounded-full p-2 mt-1"></i>
+                    <div class="flex-1">
+                        <div class="bg-zinc-700/50 rounded-lg p-3">
+                            <p class="font-semibold text-sm text-zinc-200">${comment.authorName}</p>
+                            <p class="text-zinc-300">${comment.content}</p>
+                        </div>
+                        <div class="flex items-center space-x-4 text-xs text-zinc-500 mt-1 pl-1">
+                            <span>${commentDate}</span>
+                            <button data-action="show-reply-form" data-id="${comment.id}" class="font-semibold hover:text-amber-300">Balas</button>
+                        </div>
+                        <div id="reply-form-${comment.id}" class="reply-form hidden mt-2"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function commentThreadComponent(thread) {
+            const repliesHTML = thread.replies.map(commentThreadComponent).join('');
+            return `
+                <div class="space-y-4">
+                    ${commentComponent(thread)}
+                    <div class="pl-8 comment-thread space-y-4">
+                        ${repliesHTML}
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectPostType(type) {
+            const postCreatorEl = document.getElementById('post-creator');
+            const postInputEl = document.getElementById('post-input');
+            const buttons = postCreatorEl.querySelectorAll('[data-action="select-post-type"]');
+            
+            postCreatorEl.dataset.postType = type;
+
+            buttons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.type === type);
+            });
+
+            postInputEl.placeholder = (type === 'cerita') 
+                ? "Aib apa yang mau kamu spill hari ini." 
+                : "Mau ngeluh apa hari ini, curhatin aja..";
+            updateCharCounter();
+        }
+
+        function formatHangoutTime(seconds) {
+            const date = new Date(seconds * 1000);
+            return date.toLocaleString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                hour: '2-digit',
+                minute: '2-digit'
+            }).replace('pukul', 'pukul');
+        }
+
+        async function createHangout(button) {
+            const title = document.getElementById('hangout-title').value.trim();
+            const location = document.getElementById('hangout-location').value.trim();
+            const timeStr = document.getElementById('hangout-time').value;
+            const tagsStr = document.getElementById('hangout-tags').value.trim();
+            const tags = tagsStr.split(' ').filter(t => t.startsWith('#')).map(t => t.substring(1));
+
+            if (!title || !location || !timeStr) {
+                showToast('Judul, lokasi, dan waktu harus diisi.', 'alert-circle');
+                button.disabled = false; return;
+            }
+            
+            const participants = {};
+            participants[currentUser.uid] = 'creator';
+
+            try {
+                await addDoc(collection(db, "artifacts", appId, "public", "data", "hangouts"), {
+                    title, location, tags,
+                    time: new Date(timeStr),
+                    creatorId: currentUser.uid,
+                    creatorName: currentUser.name,
+                    participants: participants
+                });
+                showToast('Jadwal hangout berhasil dibuat!', 'calendar');
+                document.getElementById('hangout-title').value = '';
+                document.getElementById('hangout-location').value = '';
+                document.getElementById('hangout-time').value = '';
+                document.getElementById('hangout-tags').value = '';
+            } catch (error) {
+                console.error("Error creating hangout:", error);
+                showToast('Gagal membuat jadwal.', 'alert-triangle');
+            }
+        }
+
+        async function requestToJoinHangout(hangoutId, button) {
+            const hangoutRef = doc(db, "artifacts", appId, "public", "data", "hangouts", hangoutId);
+            try {
+                const key = `participants.${currentUser.uid}`;
+                await updateDoc(hangoutRef, {
+                    [key]: 'pending'
+                });
+                showToast('Permintaan terkirim! Tunggu ACC dari host.', 'send');
+            } catch (error) {
+                console.error("Error requesting to join hangout:", error);
+                showToast('Gagal mengirim permintaan.', 'alert-triangle');
+            }
+        }
+
+        async function openHangoutRequestModal(hangoutId) {
+            const hangoutRef = doc(db, "artifacts", appId, "public", "data", "hangouts", hangoutId);
+            const hangoutSnap = await getDoc(hangoutRef);
+            if (!hangoutSnap.exists()) {
+                showToast("Acara tidak ditemukan.", "alert-circle");
+                return;
+            }
+            const hangout = hangoutSnap.data();
+            const pendingUIDs = Object.keys(hangout.participants).filter(uid => hangout.participants[uid] === 'pending');
+
+            if (pendingUIDs.length === 0) {
+                showToast("Tidak ada permintaan gabung.", "info");
+                return;
+            }
+
+            const userPromises = pendingUIDs.map(uid => getDoc(doc(db, "artifacts", appId, "users", uid)));
+            const userDocs = await Promise.all(userPromises);
+            const pendingUsers = userDocs.filter(d => d.exists()).map(d => d.data());
+
+            const requestsHTML = pendingUsers.map(user => `
+                <div class="flex items-center justify-between p-2 bg-zinc-700/50 rounded-lg">
+                    <div class="flex items-center gap-3">
+                        <i data-feather="${user.avatar}" class="w-8 h-8 text-amber-400"></i>
+                        <span class="font-semibold">${user.name}</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button data-action="update-hangout-request" data-id="${hangoutId}" data-requester-id="${user.uid}" data-status="approved" class="p-2 bg-green-600 hover:bg-green-500 rounded-md text-white"><i data-feather="check"></i></button>
+                        <button data-action="update-hangout-request" data-id="${hangoutId}" data-requester-id="${user.uid}" data-status="rejected" class="p-2 bg-red-600 hover:bg-red-500 rounded-md text-white"><i data-feather="x"></i></button>
+                    </div>
+                </div>
+            `).join('');
+
+            showModal('Permintaan Bergabung', `<div class="space-y-2">${requestsHTML}</div>`, [{ text: 'Tutup', class: 'bg-zinc-600 hover:bg-zinc-500', action: 'close' }]);
+            feather.replace();
+        }
+
+        async function updateHangoutRequest(hangoutId, requesterId, status, button) {
+            const hangoutRef = doc(db, "artifacts", appId, "public", "data", "hangouts", hangoutId);
+            const key = `participants.${requesterId}`;
+            try {
+                if (status === 'approved') {
+                    await updateDoc(hangoutRef, { [key]: 'approved' });
+                } else { 
+                    const hangoutDoc = await getDoc(hangoutRef);
+                    if (hangoutDoc.exists()) {
+                        const participants = hangoutDoc.data().participants;
+                        delete participants[requesterId];
+                        await updateDoc(hangoutRef, { participants: participants });
+                    }
+                }
+                showToast(`Permintaan di-${status === 'approved' ? 'terima' : 'tolak'}.`, 'check-circle');
+                
+                const parentModal = button.closest('.modal-content');
+                if (parentModal) {
+                    openHangoutRequestModal(hangoutId);
+                }
+
+            } catch (error) {
+                console.error("Error updating hangout request:", error);
+                showToast("Gagal memperbarui permintaan.", "alert-triangle");
+            }
+        }
+        
+        async function shareLocation(button) {
+            showToast('Mendapatkan lokasimu...', 'loader');
+            if (!navigator.geolocation) {
+                showToast('Waduh, browser-mu nggak support Geolocation.', 'alert-circle');
+                button.disabled = false; return;
+            }
+
+            navigator.geolocation.getCurrentPosition(async (position) => {
+                const { latitude, longitude } = position.coords;
+                const location = new GeoPoint(latitude, longitude);
+                
+                const locationRef = doc(db, "artifacts", appId, "public", "data", "locations", currentUser.uid);
+                
+                try {
+                    await setDoc(locationRef, {
+                        name: currentUser.name,
+                        avatar: currentUser.avatar,
+                        mood: currentUser.mood,
+                        location: location,
+                        updatedAt: serverTimestamp()
+                    }, { merge: true });
+                    showToast('Sip, radarmu udah nyala!', 'radio');
+                } catch (error) {
+                    console.error("Error sharing location:", error);
+                    showToast('Gagal nyalain radar.', 'alert-triangle');
+                }
+
+            }, (error) => {
+                console.error("Geolocation error:", error);
+                showToast('Nggak bisa dapet lokasimu, pastiin izinnya udah diaktifin.', 'alert-circle');
+            });
+        }
+
+        function formatTimeAgo(seconds) {
+            const now = Date.now() / 1000;
+            const diff = now - seconds;
+
+            if (diff < 60) return "Baru saja";
+            if (diff < 3600) return `${Math.floor(diff / 60)} menit lalu`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)} jam lalu`;
+            return new Date(seconds * 1000).toLocaleDateString('id-ID');
+        }
+
+        function sendSignal(userId, userName, button) {
+            showToast(`Sinyal terkirim ke ${userName}! 🤙`, 'send');
+            button.innerHTML = 'Terkirim!';
+            button.classList.remove('bg-sky-500/20', 'hover:bg-sky-500/40', 'text-sky-400');
+            button.classList.add('bg-zinc-600', 'text-zinc-400');
+            button.disabled = true;
+        }
+
+        function openTopUpModal() {
+            const content = `
+                <p class="text-zinc-400 mb-4">Pilih nominal buat nambahin saldo kopi kamu. (Ini cuma simulasi ya!)</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <button data-action="top-up-balance" data-amount="10000" class="bg-zinc-700 hover:bg-zinc-600 p-3 rounded-lg font-semibold transition-colors">${formatCurrency(10000)}</button>
+                    <button data-action="top-up-balance" data-amount="25000" class="bg-zinc-700 hover:bg-zinc-600 p-3 rounded-lg font-semibold transition-colors">${formatCurrency(25000)}</button>
+                    <button data-action="top-up-balance" data-amount="50000" class="bg-zinc-700 hover:bg-zinc-600 p-3 rounded-lg font-semibold transition-colors">${formatCurrency(50000)}</button>
+                    <button data-action="top-up-balance" data-amount="100000" class="bg-zinc-700 hover:bg-zinc-600 p-3 rounded-lg font-semibold transition-colors">${formatCurrency(100000)}</button>
+                </div>
+            `;
+            showModal('Top Up Saldo Kopi', content, [{ text: 'Nanti Aja', class: 'bg-zinc-600 hover:bg-zinc-500', action: 'close' }]);
+        }
+
+        async function topUpBalance(amount, button) {
+            const userRef = doc(db, "artifacts", appId, "users", currentUser.uid);
+            try {
+                await updateDoc(userRef, {
+                    balance: increment(amount)
+                });
+                closeModal();
+                showToast(`Asik! Saldo nambah ${formatCurrency(amount)}`, 'check-circle');
+            } catch (error) {
+                console.error("Error topping up balance:", error);
+                showToast("Gagal top up, coba lagi.", "alert-triangle");
+            }
+        }
+
+        async function submitRecipe(button) {
+            const name = document.getElementById('recipe-name').value.trim();
+            const ingredients = document.getElementById('recipe-ingredients').value.trim();
+            const steps = document.getElementById('recipe-steps').value.trim();
+
+            if (!name || !ingredients || !steps) {
+                showToast('Semua field resep harus diisi.', 'alert-circle');
+                button.disabled = false; return;
+            }
+
+            try {
+                await addDoc(collection(db, "artifacts", appId, "public", "data", "recipes"), {
+                    name, ingredients, steps,
+                    authorId: currentUser.uid,
+                    authorName: currentUser.name,
+                    createdAt: serverTimestamp()
+                });
+                showToast('Resep berhasil dibagikan!', 'file-text');
+                document.getElementById('recipe-name').value = '';
+                document.getElementById('recipe-ingredients').value = '';
+                document.getElementById('recipe-steps').value = '';
+            } catch (error) {
+                console.error("Error submitting recipe:", error);
+                showToast('Gagal membagikan resep.', 'alert-triangle');
+            }
+        }
+
+        async function sendMessage(button) {
+            const input = document.getElementById('message-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            try {
+                await addDoc(collection(db, "artifacts", appId, "public", "data", "public_chat"), {
+                    text,
+                    authorId: currentUser.uid,
+                    authorName: currentUser.name,
+                    authorAvatar: currentUser.avatar,
+                    createdAt: serverTimestamp()
+                });
+                input.value = '';
+            } catch (error) {
+                console.error("Error sending message:", error);
+                showToast('Gagal mengirim pesan.', 'alert-triangle');
+            }
+        }
+        
+        async function checkIn(button) {
+            const selectEl = document.getElementById('checkin-shop-select');
+            const status = document.getElementById('checkin-status').value.trim();
+            const [shopId, shopName] = selectEl.value.split('|');
+
+            if (!shopId) {
+                showToast('Pilih kedai kopi dulu, dong.', 'alert-circle');
+                button.disabled = false; return;
+            }
+
+            const content = `Lagi di #${shopName}. ${status}`;
+
+            try {
+                await addDoc(collection(db, "artifacts", appId, "public", "data", "posts"), {
+                    authorName: currentUser.name,
+                    authorId: currentUser.uid,
+                    authorAvatar: currentUser.avatar,
+                    content: content,
+                    type: 'check-in',
+                    mood: currentUser.mood || '☕',
+                    likes: [],
+                    commentCount: 0,
+                    createdAt: serverTimestamp()
+                });
+                showToast(`Berhasil check-in di ${shopName}!`, 'check-circle');
+                showPage('timeline');
+            } catch (error) {
+                console.error("Error checking in:", error);
+                showToast('Gagal check-in, coba lagi.', 'alert-triangle');
+            }
+        }
+        
+        function adminSwitchTab(tab) {
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.value === tab);
+            });
+            const contentContainer = document.getElementById('admin-tab-content');
+            contentContainer.innerHTML = loadingComponent();
+            
+            if (tab === 'users') {
+                // renderAdminUsersList(contentContainer);
+            } else if (tab === 'content') {
+                // renderAdminContentFeed(contentContainer);
+            } else if (tab === 'inbox') {
+                // renderAdminInboxList(contentContainer);
+            }
+        }
+
+    </script>
+</body>
+</html>
